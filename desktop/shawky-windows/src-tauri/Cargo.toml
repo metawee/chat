@@ -1,8 +1,8 @@
 [package]
-name = "shawky-whatsapp"
-version = "1.0.0"
-description = "Shawky WhatsApp desktop app: opens CRM WhatsApp buttons (shawkywhatsapp://) in the dashboard"
-authors = ["Shawky Group"]
+name = "cws-whatsapp"
+version = "2.0.0"
+description = "CWS WhatsApp desktop app: opens CRM WhatsApp buttons (cwswhatsapp://) in the dashboard"
+authors = ["CWS"]
 license = "MIT"
 edition = "2021"
 

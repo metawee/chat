@@ -1,34 +1,43 @@
-# برنامج Shawky WhatsApp للويندوز
+# برنامج CWS WhatsApp للويندوز والماك
 
-برنامج صغير (Tauri + WebView2، حوالي 5–10MB) بيفتح `https://web.shawkygroup.com` في شباك لوحده، وبيسجّل الرابط `shawkywhatsapp://` على الجهاز.
+كان اسمه Shawky WhatsApp. برنامج صغير (Tauri) بيفتح `https://web.shawkygroup.com` في شباك لوحده، وبيسجّل الرابط `cwswhatsapp://` على الجهاز. الرابط القديم `shawkywhatsapp://` لسه شغال.
 
 ## بيعمل إيه
-- زرار الواتساب في الـ CRM بيفتح رابط زي ده: `shawkywhatsapp://launch?session=s_...`. البرنامج بياخد الرابط ويفتح
+- زرار الواتساب في الـ CRM بيفتح رابط زي ده: `cwswhatsapp://launch?session=s_...`. البرنامج بياخد الرابط ويفتح
   `https://web.shawkygroup.com/shawky/launch?session=s_...`، وبعدها المحادثة بتفتح على طول.
 - لو البرنامج مفتوح أصلًا، الرابط بيفتح في نفس الشباك ومبيفتحش نسخة تانية.
 - تسجيل الدخول بيفضل محفوظ حتى لو قفلت البرنامج وفتحته.
 - لما تقفل الشباك البرنامج مبيقفلش، بيستخبى جنب الساعة عشان إشعارات الرسايل الجديدة تفضل توصلك. للخروج: كليك يمين على الأيقونة ← خروج.
+- كل الكلام مع الموقع HTTPS بس. البرنامج مابيفتحش عنوان من غير تشفير.
 - أي لينك برا الموقع بيفتح في المتصفح العادي.
 - الموقع شغال جوه البرنامج زي المتصفح بالظبط، ومالوش أي صلاحية على الجهاز غير اللي المتصفح بيديها.
 
 ## التنزيل
-- من GitHub ← Actions ← **Shawky Windows app** ← آخر run ← Artifacts ← `Shawky-WhatsApp-Setup`.
-- شغّل `Shawky WhatsApp_x.y.z_x64-setup.exe` على جهاز الموظف. مش محتاج صلاحيات أدمن.
+- من GitHub ← Actions ← **CWS WhatsApp app** ← آخر run ← Artifacts ← `CWS-WhatsApp-Windows`.
+- شغّل `CWS WhatsApp_x.y.z_x64-setup.exe` على جهاز الموظف. مش محتاج صلاحيات أدمن.
 - البرنامج بيستخدم WebView2 الموجود في Windows 10/11. لو مش موجود، ملف التثبيت بينزّله لوحده.
 - الملف مش متوقّع رقميًا، فممكن Windows SmartScreen يطلع تحذير. دوس **More info ← Run anyway**.
   لو عايزين التحذير يختفي، لازم نشتري شهادة Code Signing.
+
+### لو Shawky WhatsApp متركب
+اقفله من جنب الساعة واعمله Uninstall الأول، وبعدها ركّب الجديد. الدخول بيفضل محفوظ لأن البرنامجين بيستخدموا نفس مكان البيانات.
+
+### الماك
+- الملف اسمه `CWS-WhatsApp-Mac`، وواحد لأجهزة Apple وIntel (macOS 12 وطالع). افتح الـ dmg واسحب البرنامج على Applications.
+- البرنامج مش متوقّع بحساب Apple Developer، فأول مرة الماك هيرفضه. من System Settings ← Privacy & Security دوس **Open Anyway**.
+- إشعارات سطح المكتب بتاعة الموقع ممكن ماتظهرش على الماك، لأن المتصفح اللي جوه البرامج هناك مابيدعمهاش. صوت التنبيه في Chatwoot هو البديل.
 
 ## تجربة الرابط
 بعد التثبيت، افتح Run (Win+R) واكتب:
 
 ```
-shawkywhatsapp://launch?session=s_test12345
+cwswhatsapp://launch?session=s_test12345
 ```
 
 المفروض البرنامج يفتح ويطلع «الرابط انتهى». ده معناه إن الربط شغال، لأن الـ session دي مش حقيقية.
 
 ## للمطوّرين
-محتاج Node 22 و Rust و WebView2 (ويندوز).
+محتاج Node 22 و Rust، ومعاهم WebView2 على ويندوز أو أدوات Xcode على الماك.
 
 ```
 cd desktop/shawky-windows

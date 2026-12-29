@@ -1,5 +1,5 @@
-# Builds the Shawky WhatsApp Windows installer (desktop/shawky-windows, Tauri + WebView2).
-name: Shawky Windows app
+# Builds CWS WhatsApp for Windows and macOS (desktop/shawky-windows, Tauri).
+name: CWS WhatsApp app
 
 on:
   workflow_dispatch:
@@ -13,7 +13,22 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            targets: ''
+            args: ''
+            artifact: CWS-WhatsApp-Windows
+            files: target/release/bundle/nsis/*.exe
+          # One file for both Apple Silicon and Intel
+          - os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: -- --target universal-apple-darwin
+            artifact: CWS-WhatsApp-Mac
+            files: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: desktop/shawky-windows
@@ -25,15 +40,17 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/shawky-windows/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/shawky-windows/src-tauri
       - run: npm ci
       - run: cargo test --locked
         working-directory: desktop/shawky-windows/src-tauri
-      - run: npm run dist
+      - run: npm run dist ${{ matrix.args }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Shawky-WhatsApp-Setup
-          path: desktop/shawky-windows/src-tauri/target/release/bundle/nsis/*.exe
+          name: ${{ matrix.artifact }}
+          path: desktop/shawky-windows/src-tauri/${{ matrix.files }}
           if-no-files-found: error
