@@ -1,1 +1,40 @@
-<!doctype html><meta charset="utf-8"><title>CWS WhatsApp</title>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>إعدادات CWS WhatsApp</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.png" alt="" width="56" height="56">
+    <div>
+      <h1>CWS WhatsApp</h1>
+      <p id="intro">الإعدادات بتتحفظ على الجهاز ده، وتقدر تغيّرها في أي وقت.</p>
+    </div>
+  </header>
+  <form id="form" novalidate>
+    <label for="url">رابط الواتساب</label>
+    <input id="url" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://chat.example.com">
+    <p class="hint">عنوان الموقع اللي البرنامج هيفتحه.</p>
+
+    <label for="scheme">اسم الرابط (Custom URL Scheme)</label>
+    <input id="scheme" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cwswhatsapp" maxlength="80">
+    <p class="hint">ده اللي زرار الواتساب في الـ CRM بيفتح البرنامج بيه. حط السطر ده في إعدادات الـ CRM:</p>
+    <div class="copy">
+      <output id="link" dir="ltr" for="scheme"></output>
+      <button type="button" id="copy">نسخ</button>
+    </div>
+
+    <p id="message" role="alert" hidden></p>
+    <footer>
+      <span id="version" dir="ltr"></span>
+      <button type="submit" id="save">حفظ وفتح</button>
+    </footer>
+  </form>
+</main>
+<script src="settings.js"></script>
+</body>
+</html>
