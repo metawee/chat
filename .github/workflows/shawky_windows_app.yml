@@ -49,6 +49,17 @@ jobs:
       - run: cargo test --locked
         working-directory: desktop/shawky-windows/src-tauri
       - run: npm run dist ${{ matrix.args }}
+      # Same disk image, stronger compression (LZMA opens on macOS 10.15 and later)
+      - name: Shrink the disk image
+        if: runner.os == 'macOS'
+        working-directory: desktop/shawky-windows/src-tauri/target/universal-apple-darwin/release/bundle/dmg
+        run: |
+          for image in *.dmg; do
+            hdiutil convert "$image" -format ULMO -o "$RUNNER_TEMP/small.dmg"
+            mv "$RUNNER_TEMP/small.dmg" "$image"
+            hdiutil verify "$image"
+          done
+          ls -l
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
