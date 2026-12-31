@@ -6,6 +6,7 @@
 mod link_name;
 mod links;
 mod settings;
+mod updates;
 
 use serde::Serialize;
 use settings::Settings;
@@ -41,8 +42,10 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| open_link(app, link_in(app, &args))))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Shared::default())
-        .invoke_handler(tauri::generate_handler![load_settings, save_settings])
+        .manage(updates::Updates::default())
+        .invoke_handler(tauri::generate_handler![load_settings, save_settings, updates::update_state, updates::update_answer])
         .setup(|app| {
             let handle = app.handle().clone();
             let saved = app.path().app_config_dir().ok().and_then(|dir| Settings::read(&dir));
@@ -63,6 +66,7 @@ fn main() {
                 app.deep_link().get_current().ok().flatten().and_then(|urls| urls.first().map(Url::to_string)).or(link)
             };
             open_link(&handle, link);
+            updates::start(&handle);
 
             // Repairs the link name if the program was moved or something else removed it.
             if let Some(saved) = saved {
@@ -73,6 +77,7 @@ fn main() {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => open_link(app, None),
             "settings" => show_settings(app),
+            "update" => updates::check(app, true),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -82,7 +87,7 @@ fn main() {
                 // Closing hides to the tray so new-message notifications keep arriving.
                 api.prevent_close();
                 let _ = window.hide();
-            } else if window.state::<Shared>().settings().is_none() {
+            } else if window.label() == SETTINGS && window.state::<Shared>().settings().is_none() {
                 window.app_handle().exit(0);
             }
         })
@@ -119,9 +124,10 @@ fn load_settings(app: AppHandle, window: WebviewWindow, shared: State<'_, Shared
 async fn save_settings(app: AppHandle, window: WebviewWindow, url: String, scheme: String) -> Result<(), String> {
     from_settings_window(&window)?;
     const NOT_SAVED: &str = "مقدرناش نحفظ الإعدادات على الجهاز. جرّب تاني";
-    let next = Settings::parse(&url, &scheme)?;
+    let mut next = Settings::parse(&url, &scheme)?;
     let shared = app.state::<Shared>();
     let old = shared.settings();
+    next.update_without_asking = old.as_ref().is_some_and(|old| old.update_without_asking);
     link_name::claim(&app, &next.scheme, old.as_ref().map(|old| old.scheme.as_str()))?;
     let dir = app.path().app_config_dir().map_err(|_| NOT_SAVED)?;
     next.write(&dir).map_err(|_| NOT_SAVED)?;
@@ -218,11 +224,12 @@ fn build_window(app: &AppHandle, start: Url) -> tauri::Result<()> {
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "فتح CWS WhatsApp", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", "الإعدادات", true, None::<&str>)?;
+    let update = MenuItem::with_id(app, "update", "دوّر على تحديث…", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "خروج", true, None::<&str>)?;
     TrayIconBuilder::new()
         .icon(app.default_window_icon().cloned().expect("bundle icon is configured"))
         .tooltip("CWS WhatsApp")
-        .menu(&Menu::with_items(app, &[&open, &settings, &quit])?)
+        .menu(&Menu::with_items(app, &[&open, &settings, &update, &quit])?)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
@@ -239,6 +246,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::default(app)?;
     if let Some(program) = menu.items()?.first().and_then(|item| item.as_submenu()) {
         program.insert(&MenuItem::with_id(app, "settings", "الإعدادات…", true, Some("Cmd+,"))?, 1)?;
+        program.insert(&MenuItem::with_id(app, "update", "دوّر على تحديث…", true, None::<&str>)?, 2)?;
     }
     app.set_menu(menu)?;
     Ok(())

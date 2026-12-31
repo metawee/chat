@@ -30,3 +30,8 @@ button:disabled { opacity: .6; cursor: default; }
 #message.warn { background: var(--warn-bg); color: var(--warn); }
 footer { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
 #version { color: var(--soft); font-size: 12.5px; }
+.update header { margin-bottom: 22px; min-height: 76px; }
+.update h1 { font-size: 18px; }
+.answers { display: flex; justify-content: flex-end; gap: 10px; }
+.answers .main { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+[hidden] { display: none !important; }

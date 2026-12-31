@@ -69,6 +69,20 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./tests/windows-smoke.ps1 -Installer (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe).FullName
+      - name: Whole update, with its own keys and update page
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python tests/update/update_test.py (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe).FullName
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Whole update, with its own keys and update page
+        if: runner.os == 'macOS'
+        run: |
+          mkdir "$RUNNER_TEMP/disk"
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disk" src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          ditto "$RUNNER_TEMP/disk/CWS WhatsApp.app" "$RUNNER_TEMP/CWS WhatsApp.app"
+          hdiutil detach -quiet "$RUNNER_TEMP/disk"
+          python3 tests/update/update_test.py "$RUNNER_TEMP/CWS WhatsApp.app"
       # Same disk image, stronger compression (LZMA opens on macOS 10.15 and later)
       - name: Shrink the disk image
         if: runner.os == 'macOS'

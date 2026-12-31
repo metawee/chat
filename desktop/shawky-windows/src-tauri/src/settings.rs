@@ -21,6 +21,8 @@ const RESERVED: [&str; 27] = [
 pub struct Settings {
     pub url: Url,
     pub scheme: String,
+    /// Only ever set by hand in the file.
+    pub update_without_asking: bool,
 }
 
 /// What is written to the computer. Checked again on every read, like anything typed by hand.
@@ -28,11 +30,13 @@ pub struct Settings {
 struct Saved {
     url: String,
     scheme: String,
+    #[serde(default, rename = "updateWithoutAsking", skip_serializing_if = "std::ops::Not::not")]
+    update_without_asking: bool,
 }
 
 impl Settings {
     pub fn parse(url: &str, scheme: &str) -> Result<Self, String> {
-        Ok(Self { url: clean_url(url)?, scheme: clean_scheme(scheme)? })
+        Ok(Self { url: clean_url(url)?, scheme: clean_scheme(scheme)?, update_without_asking: false })
     }
 
     /// Shown the first time. A build for another server can set its own with CWS_APP_URL.
@@ -43,13 +47,14 @@ impl Settings {
 
     pub fn read(dir: &Path) -> Option<Self> {
         let saved: Saved = serde_json::from_slice(&std::fs::read(dir.join(FILE)).ok()?).ok()?;
-        Self::parse(&saved.url, &saved.scheme).ok()
+        let settings = Self::parse(&saved.url, &saved.scheme).ok()?;
+        Some(Self { update_without_asking: saved.update_without_asking, ..settings })
     }
 
     /// Written next to the old file and then renamed, so a power cut never leaves half a file.
     pub fn write(&self, dir: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(dir)?;
-        let saved = Saved { url: self.url.to_string(), scheme: self.scheme.clone() };
+        let saved = Saved { url: self.url.to_string(), scheme: self.scheme.clone(), update_without_asking: self.update_without_asking };
         let next = dir.join("settings.json.new");
         std::fs::write(&next, serde_json::to_vec_pretty(&saved)?)?;
         std::fs::rename(next, dir.join(FILE))
@@ -168,6 +173,10 @@ mod tests {
         let second = Settings::parse("other.example.com", "otherchat").unwrap();
         second.write(&dir).unwrap();
         assert_eq!(Settings::read(&dir), Some(second));
+
+        let quiet = Settings { update_without_asking: true, ..Settings::parse("chat.example.com", "mychat").unwrap() };
+        quiet.write(&dir).unwrap();
+        assert_eq!(Settings::read(&dir), Some(quiet));
 
         // A damaged or hand-edited file asks again instead of opening something unexpected.
         let file = std::fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
