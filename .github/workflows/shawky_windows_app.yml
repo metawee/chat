@@ -61,6 +61,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/shawky-windows/src-tauri
+          cache-on-failure: true
       - run: npm ci
       - run: cargo test --locked
         working-directory: desktop/shawky-windows/src-tauri

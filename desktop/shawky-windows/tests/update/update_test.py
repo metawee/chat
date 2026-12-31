@@ -18,7 +18,12 @@ site.mkdir()
 requests = []
 
 
-def run(*args, **more): return subprocess.run([str(a) for a in args], check=True, capture_output=True, text=True, **more).stdout.strip()
+def run(*args, **more):
+    done = subprocess.run([str(a) for a in args], capture_output=True, text=True, **more)
+    if done.returncode: sys.exit(f"{args[0]} failed ({done.returncode}): {done.stderr.strip()[-600:]}")
+    return done.stdout.strip()
+
+
 def feed(keys, *more): return run("node", HERE / "feed.mjs", work / keys, *more)
 def sha(path): return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
 
@@ -39,8 +44,10 @@ def certificate():
     if WINDOWS:
         run("certutil", "-addstore", "Root", work / "ca.pem")
     else:
-        run("sudo", "security", "authorizationdb", "write", "com.apple.trust-settings.admin", "allow")
-        run("sudo", "security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k", "/Library/Keychains/System.keychain", work / "ca.pem")
+        # Without this macOS asks for a password in a window. Newer versions refuse it, and may not need it.
+        allowed = subprocess.run(["sudo", "security", "authorizationdb", "write", "com.apple.trust-settings.admin", "allow"], capture_output=True, text=True)
+        if allowed.returncode: print("note: authorizationdb:", allowed.stderr.strip()[-300:])
+        run("sudo", "security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k", "/Library/Keychains/System.keychain", work / "ca.pem", timeout=60)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(work / "leaf.pem", work / "leaf.key")
     return context
